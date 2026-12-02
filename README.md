@@ -346,4 +346,4 @@ read them and limitations: [docs/.../monitoring.md](docs/sources/k6/next/javascr
 ## Author
 
 Dmitry Fedotov, performance engineer. SIP/VoIP load testing with xk6-sip as a service:
-[fedotov.openline.one/sip-voip](https://fedotov.openline.one/sip-voip/).
+[fedotov.openline.one/en/sip-voip-load-testing](https://fedotov.openline.one/en/sip-voip-load-testing/).
