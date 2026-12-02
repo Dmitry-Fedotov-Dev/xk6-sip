@@ -342,3 +342,8 @@ read them and limitations: [docs/.../monitoring.md](docs/sources/k6/next/javascr
 - `media/` – RTP: G.711, scheduler, statistics, DTMF, audio detection
 - `testpbx/`, `cmd/testpbx` – minimal registrar/B2BUA for tests and examples
 - repo root – the k6 adapter
+
+## Author
+
+Dmitry Fedotov, performance engineer. SIP/VoIP load testing with xk6-sip as a service:
+[fedotov.openline.one/sip-voip](https://fedotov.openline.one/sip-voip/).
