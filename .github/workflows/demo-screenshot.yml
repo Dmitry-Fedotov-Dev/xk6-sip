@@ -25,7 +25,10 @@ jobs:
                 - targets: ["host.docker.internal:6567"]
                   labels: { generator: loadgen-2 }
           YML
-          docker compose -f monitoring/docker-compose.yml up -d
+          for img in prom/prometheus:v3.5.0 prom/node-exporter:v1.9.1 grafana/grafana:11.5.2; do
+            docker pull -q mirror.gcr.io/$img && docker tag mirror.gcr.io/$img $img
+          done
+          docker compose -f monitoring/docker-compose.yml up -d --pull never
           ./bin/testpbx -addr 127.0.0.1:5070 -users 200 -csv examples/subscribers.csv > testpbx.log 2>&1 &
           timeout 90 bash -c 'until curl -sf http://localhost:3001/api/health >/dev/null; do sleep 2; done'
           export K6_PROMETHEUS_RW_SERVER_URL=http://localhost:9091/api/v1/write K6_FEATURES=native-histograms
