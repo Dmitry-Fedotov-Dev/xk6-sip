@@ -101,7 +101,9 @@ $env:K6_FEATURES = 'native-histograms'
 
 Open http://localhost:3001 and pick the run in **Test run**. `testid` names
 the run, `pbx_version` lets you compare PBX versions, `SIP_METRICS_ADDR` adds
-the k6 process's own CPU, memory and traffic. Stop the stack with
+the k6 process's own CPU, memory and traffic. On the test side,
+`--tag generator=$(hostname)` and `--tag test_version=...` (script or rig
+build) separate runs by load generator and test build. Stop the stack with
 `docker compose -f monitoring/docker-compose.yml down`; the data stays in its
 volumes. Details: [Monitoring](#monitoring).
 
@@ -308,8 +310,9 @@ over the whole run in most outputs, counters can be turned into per-window rates
 (RFC 6076), ALOC and SLA shares, calls per second by status, setup time,
 post-dial delay, INVITE routing and first response time, SIP retransmissions,
 one-way audio, jitter, RTP loss, audio quality score (`compareAudio`), registrations, failed expectations, and the
-load generator: machine CPU, memory and network plus the k6 process's own CPU,
-memory and SIP/RTP traffic.
+load generator: runs in range with their PBX version, generator and test
+version, the generator's build (xk6-sip, k6, Go), machine CPU, memory and
+network plus the k6 process's own CPU, memory and SIP/RTP traffic.
 
 ```sh
 docker compose -f monitoring/docker-compose.yml up -d
@@ -331,7 +334,8 @@ started on a Windows host with
 Open http://localhost:3001 (no login; the stack is for local use and binds to
 127.0.0.1). Native histograms give percentiles per time window, so a
 degradation in the middle of a long run is visible. `testid` and
-`pbx_version` tags let you pick a run and compare PBX versions. Panels, how to
+`pbx_version` tags let you pick a run and compare PBX versions; `generator`
+and `test_version` do the same for the test side. Panels, how to
 read them and limitations: [docs/.../monitoring.md](docs/sources/k6/next/javascript-api/k6-x-sip/monitoring.md).
 
 ![xk6-sip dashboard](monitoring/img/dashboard.png)
