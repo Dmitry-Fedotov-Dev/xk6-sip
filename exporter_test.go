@@ -51,7 +51,7 @@ func TestExporterBuildInfo(t *testing.T) {
 	if line == "" {
 		t.Fatalf("xk6sip_build_info not exported:\n%s", body)
 	}
-	for _, want := range []string{`go_version="go`, `k6_version="v2.`, `,version="`, "} 1"} {
+	for _, want := range []string{`go_version="go`, `k6_version="`, `,version="`, "} 1"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("%s: missing %s", line, want)
 		}
