@@ -2424,6 +2424,13 @@
               "generator": "Generator",
               "test_version": "Test version",
               "Value": "Max VUs"
+            },
+            "indexByName": {
+              "testid": 0,
+              "pbx_version": 1,
+              "generator": 2,
+              "test_version": 3,
+              "Value": 4
             }
           }
         }
@@ -2482,6 +2489,12 @@
               "version": "xk6-sip",
               "k6_version": "k6",
               "go_version": "Go"
+            },
+            "indexByName": {
+              "generator": 0,
+              "version": 1,
+              "k6_version": 2,
+              "go_version": 3
             }
           }
         }
