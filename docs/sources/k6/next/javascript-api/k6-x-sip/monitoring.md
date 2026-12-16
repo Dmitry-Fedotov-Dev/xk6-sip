@@ -65,8 +65,14 @@ windows_exporter.exe --collectors.enabled=cpu,memory,net,os,system --web.listen-
 | --- | --- |
 | `--tag testid=...` | Name of the run. Pick one or several runs in the **Test run** list. |
 | `--tag pbx_version=...` | Version of the PBX under test. Pick versions in the **PBX version** list to compare them. |
+| `--tag generator=...` | Load generator host, for example `--tag generator=$(hostname)`. Pick generators in the **Generator** list to separate their share of a distributed run, or to see whether a result follows the rig rather than the PBX. |
+| `--tag test_version=...` | Version of the test side: script, k6 binary or rig, for example the git commit of the test repository. Pick versions in the **Test version** list. |
 | **Window** (30s, 1m, 5m) | Window for rates, shares and percentiles. A short window shows spikes sooner, a long one smooths noise. |
 | **SLA setup, s** / **SLA PDD, s** | Limits for the SLA tiles: the share of calls set up, and hearing ringback, faster than this. Defaults 0.3 s and 2 s. |
+
+All four tags are optional; a run without one still shows under **All**. **Runs in range** at the top of the generator health row lists every run in the time range with its tags, so before comparing two PBX versions you can see whether anything changed on the test side too. **Generator build** shows which xk6-sip, k6 and Go the k6 binary was built with, from the `xk6sip_build_info` metric served at `metricsAddr`.
+
+With several generators, give each one's scrape targets in `monitoring/prometheus/prometheus.yml` a `generator` label equal to the `--tag generator=...` of its run: machine and k6 process panels then show one line per generator and follow the **Generator** list.
 
 ## Why native histograms and counters
 
@@ -77,7 +83,7 @@ When k6 sends metrics to Prometheus, trend percentiles and Rate metrics are cumu
 
 ## Dashboard
 
-39 panels in six rows. Every panel has a description behind the ⓘ icon next to its title.
+41 panels in six rows. Every panel has a description behind the ⓘ icon next to its title.
 
 | Row | Question | Panels |
 | --- | --- | --- |
@@ -86,7 +92,7 @@ When k6 sends metrics to Prometheus, trend percentiles and Rate metrics are cumu
 | Media | Do people hear each other? | One-way audio, jitter p95 by leg, RTP packet loss, RTP packets per second; audio quality score (median and worst 5%) and share of compared audio below 0.9, when the script calls `compareAudio()` |
 | Registrations and requests | Does the registrar keep up? | Registrations by status with cumulative p95, failed requests by method |
 | Scenario | What went wrong from the test's point of view? | Failed expectations by type, calls ending per second by who hung up |
-| Generator health | Is it the PBX or the test rig? | VUs and calls in progress, dropped iterations, iteration duration; machine CPU, memory and network; k6 process CPU with goroutines, memory (resident, Go heap) and SIP/RTP traffic |
+| Generator health | Is it the PBX or the test rig? | Runs in range with their PBX version, generator and test version; generator build (xk6-sip, k6, Go); VUs and calls in progress, dropped iterations, iteration duration; machine CPU, memory and network; k6 process CPU with goroutines, memory (resident, Go heap) and SIP/RTP traffic |
 
 ### ASR, SEER and ALOC
 
@@ -106,7 +112,7 @@ When k6 sends metrics to Prometheus, trend percentiles and Rate metrics are cumu
 | The PBX drops calls | The `remote` or `error` share grows in calls ending by who hung up, although the script hangs up itself | Look at session timers and channel limits on the PBX. |
 | The registrar can't keep up | Codes other than 200 and 401 appear in registrations; p95 grows; REGISTER shows up in failed requests | Lower `registerRate` in [options()](options.md) or record the registrar's limit. |
 | The generator is the limit | Dropped iterations above 0; CAPS below the target; VUs at the maximum; machine or k6 process CPU near 100% while jitter grows | Raise `preAllocatedVUs` (CAPS × call duration). Don't trust this run's results. |
-| A new PBX version degraded | At the same load profile, setup time p95 or the failure share is higher than for the previous version | Select both versions in **PBX version** and compare. |
+| A new PBX version degraded | At the same load profile, setup time p95 or the failure share is higher than for the previous version | Select both versions in **PBX version** and compare. Check in **Runs in range** and **Generator build** that the generator and test version are the same for both runs. |
 
 The dashboard shows the whole picture. For a single call, print [`call.trace()`](call/trace.md) when a check fails.
 
@@ -117,6 +123,6 @@ The dashboard shows the whole picture. For a single call, print [`call.trace()`]
 - RTP counters are reported when a call ends, so packet rates and loss lag behind by the call duration.
 - Calls in progress is `answered − ended`. If an iteration ends before its call does, the end event can be lost and the number drifts up. The examples always wait for `expectDisconnected()`.
 - On Windows, Go's clock ticks in about 0.5 ms steps; measure precise timings on Linux.
-- Process and machine metrics carry no `testid`: pick the run by its time range.
+- Process and machine metrics carry no `testid`: pick the run by its time range. They follow the **Generator** list only when their scrape targets have a `generator` label; without one, a selected generator hides them.
 - Machine network counts only physical interfaces. With a PBX on the same machine, calls go over loopback; the k6 process network panel shows them.
 - Retransmissions of reliable provisional responses (100rel) are not counted.

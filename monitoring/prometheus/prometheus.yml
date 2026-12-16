@@ -4,6 +4,12 @@
 #  - the load generator machine: windows_exporter on Windows hosts, or the
 #    node-exporter service (profile "linux-host") on Linux hosts.
 # Targets that are not running show as down; that is expected between runs.
+#
+# Several load generators: add a target per generator to the k6 and host
+# jobs with a generator label equal to the --tag generator=... of its k6 run,
+# and the dashboard splits generator health by it, e.g.
+#      - targets: ["10.0.0.11:6566"]
+#        labels: { generator: gen-1 }
 global:
   scrape_interval: 15s
 

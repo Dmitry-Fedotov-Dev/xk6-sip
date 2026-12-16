@@ -51,6 +51,7 @@ With `sip.options({ metricsAddr: '127.0.0.1:6566' })` the k6 process serves thes
 | `xk6sip_network_packets_total` | Counter | `proto`, `direction` | UDP datagrams on the same sockets. |
 | `xk6sip_devices` | Gauge | | Devices with an open socket. |
 | `xk6sip_calls_in_progress` | Gauge | | Answered outgoing calls that have not ended. |
+| `xk6sip_build_info` | Gauge | `version`, `k6_version`, `go_version` | Always 1; versions of xk6-sip, k6 and Go in the k6 binary. `devel` when built from a local checkout (`--with ...=.`). |
 
 ## Counters for dashboards
 

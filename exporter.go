@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"runtime"
+	"runtime/debug"
 	"sync"
 	"time"
 
@@ -87,5 +89,51 @@ func exporterHandler(r *RootModule) http.Handler {
 		Name: "xk6sip_calls_in_progress", Help: "Answered outgoing calls that have not ended.",
 	}, func() float64 { _, c := counts(); return float64(c) }))
 
+	sipVer, k6Ver := buildVersions()
+	reg.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{
+		Name: "xk6sip_build_info",
+		Help: "Always 1; the labels tell which xk6-sip, k6 and Go the k6 binary was built with.",
+		ConstLabels: prometheus.Labels{
+			"version": sipVer, "k6_version": k6Ver, "go_version": runtime.Version(),
+		},
+	}, func() float64 { return 1 }))
+
 	return promhttp.HandlerFor(reg, promhttp.HandlerOpts{})
+}
+
+const (
+	sipModule = "github.com/Dmitry-Fedotov-Dev/xk6-sip"
+	k6Module  = "go.k6.io/k6/v2"
+)
+
+// buildVersions returns the versions of xk6-sip and k6 compiled into this
+// binary, so runs can be told apart by the generator's build and not only
+// by the PBX version.
+func buildVersions() (sip, k6 string) {
+	bi, ok := debug.ReadBuildInfo()
+	if !ok {
+		return "unknown", "unknown"
+	}
+	return moduleVersion(bi, sipModule), moduleVersion(bi, k6Module)
+}
+
+// moduleVersion finds path among the main module and dependencies of bi.
+// A module replaced with a local directory (xk6 build --with path=.)
+// reports "devel".
+func moduleVersion(bi *debug.BuildInfo, path string) string {
+	mods := append([]*debug.Module{&bi.Main}, bi.Deps...)
+	for _, m := range mods {
+		if m == nil || m.Path != path {
+			continue
+		}
+		v := m.Version
+		if m.Replace != nil {
+			v = m.Replace.Version
+		}
+		if v == "" || v == "(devel)" {
+			return "devel"
+		}
+		return v
+	}
+	return "unknown"
 }
