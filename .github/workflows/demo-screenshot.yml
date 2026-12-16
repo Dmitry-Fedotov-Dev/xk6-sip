@@ -1,0 +1,47 @@
+name: demo screenshot
+
+on:
+  push:
+    branches: [demo/dashboard-screenshot]
+
+jobs:
+  screenshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Dmitry-Fedotov-Dev/ci/actions/xk6-build@v1
+        with:
+          with: github.com/Dmitry-Fedotov-Dev/xk6-sip=.
+      - name: two generators
+        run: |
+          go build -o bin/testpbx ./cmd/testpbx
+          cat > monitoring/prometheus/prometheus.yml <<'YML'
+          global: { scrape_interval: 5s }
+          scrape_configs:
+            - job_name: k6
+              static_configs:
+                - targets: ["host.docker.internal:6566"]
+                  labels: { generator: loadgen-1 }
+                - targets: ["host.docker.internal:6567"]
+                  labels: { generator: loadgen-2 }
+          YML
+          docker compose -f monitoring/docker-compose.yml up -d
+          ./bin/testpbx -addr 127.0.0.1:5070 -users 200 -csv examples/subscribers.csv > testpbx.log 2>&1 &
+          timeout 90 bash -c 'until curl -sf http://localhost:3001/api/health >/dev/null; do sleep 2; done'
+          export K6_PROMETHEUS_RW_SERVER_URL=http://localhost:9091/api/v1/write K6_FEATURES=native-histograms
+          START=$(date +%s); echo "START=$START" >> "$GITHUB_ENV"
+          sed -i 's/Math.max(__VU - 1, 0) \* 2/Math.max(__VU - 1, 0) * 2 + Number(__ENV.OFFSET || 0)/' examples/call.js
+          ./bin/k6 run -q -o experimental-prometheus-rw --tag testid=nightly-412 --tag pbx_version=4.12.0 \
+            --tag generator=loadgen-1 --tag test_version=a1f3c9e \
+            -e VUS=20 -e DURATION=90s -e HOLD=5 -e SIP_METRICS_ADDR=0.0.0.0:6566 examples/call.js > k6-1.txt 2>&1 &
+          ./bin/k6 run -q -o experimental-prometheus-rw --tag testid=nightly-413 --tag pbx_version=4.12.0 \
+            --tag generator=loadgen-2 --tag test_version=b7d2e04 -e OFFSET=100 \
+            -e VUS=20 -e DURATION=90s -e HOLD=5 -e SIP_METRICS_ADDR=0.0.0.0:6567 examples/call.js > k6-2.txt 2>&1
+          wait
+          tail -5 k6-1.txt k6-2.txt
+      - name: screenshot
+        if: always()
+        run: |
+          sleep 15
+          bash monitoring/report.sh 'nightly-412&var-testid=nightly-413' $((START - 20)) $(($(date +%s) - 10)) dashboard.png
+          echo "PNG-BEGIN"; base64 -w 100 dashboard.png; echo "PNG-END"
