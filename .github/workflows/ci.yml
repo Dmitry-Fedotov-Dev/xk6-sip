@@ -100,7 +100,7 @@ jobs:
         run: |
           echo "START=$(date +%s)" >> "$GITHUB_ENV"
           # 0.0.0.0: Prometheus in Docker reaches the k6 process through the host gateway.
-          ./bin/k6 run -o experimental-prometheus-rw --tag testid="$TESTID" --tag pbx_version=testpbx \
+          ./bin/k6 run -o experimental-prometheus-rw --tag testid="$TESTID" --tag pbx_version=testpbx --tag generator=ci --tag test_version=${GITHUB_SHA::7} \
             -e VUS=20 -e DURATION=2m -e HOLD=5 -e AUDIO=1 -e SIP_METRICS_ADDR=0.0.0.0:6566 \
             --summary-export reports/summary.json examples/call.js | tee reports/k6.txt
       - name: dashboard report
@@ -108,6 +108,16 @@ jobs:
         run: |
           sleep 15 # the last remote write and scrape
           bash monitoring/report.sh "$TESTID" $((START - 30)) $(($(date +%s) - 10)) reports/dashboard.png
+      - name: dashboard check (temporary)
+        if: always()
+        run: |
+          docker compose -f monitoring/docker-compose.yml logs grafana 2>&1 | grep -iE 'level=(error|warn)' | grep -iE 'dashboard|provision' || echo "no dashboard provisioning errors"
+          curl -s localhost:3001/api/dashboards/uid/xk6-sip | jq -r '"panels: \(.dashboard.panels|map(select(.type!="row"))|length)", (.dashboard.templating.list[]|"var \(.name)")'
+          for v in generator test_version; do
+            echo "$v values:"; curl -s "localhost:9091/api/v1/label/$v/values?match[]=k6_vus" | jq -c .data
+          done
+          echo "build info:"; curl -s localhost:9091/api/v1/query --data-urlencode 'query=xk6sip_build_info' | jq -c '.data.result[].metric'
+          echo "PNG-BEGIN"; base64 -w 100 reports/dashboard.png; echo "PNG-END"
       - name: summary
         # the key metrics in this log, on the run's summary page and in the artifact
         if: always()
