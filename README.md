@@ -51,7 +51,27 @@ and [compareAudio()](docs/sources/k6/next/javascript-api/k6-x-sip/call/compareau
 
 | xk6-sip | k6 | Go |
 |---|---|---|
-| v0.1.x – v0.4.x | v2.x (built and tested with v2.3.0) | 1.26+ |
+| v0.1.x – v0.5.x | v2.x (built and tested with v2.3.0) | 1.26+ |
+
+## Install
+
+Ready-made k6 with xk6-sip for Linux, macOS (amd64, arm64) and Windows (amd64)
+is on the [releases page](https://github.com/Dmitry-Fedotov-Dev/xk6-sip/releases/latest):
+no Go and no xk6 needed. Each archive also has the test PBX, the examples and
+the Grafana dashboard. On Linux:
+
+```sh
+curl -fsSLO https://github.com/Dmitry-Fedotov-Dev/xk6-sip/releases/download/v0.5.0/xk6-sip_0.5.0_linux_amd64.tar.gz
+tar -xzf xk6-sip_0.5.0_linux_amd64.tar.gz && cd xk6-sip_0.5.0_linux_amd64
+
+./testpbx -addr 127.0.0.1:5070 -users 200 -csv examples/subscribers.csv &
+./k6 run examples/call.js
+```
+
+On macOS, if the system blocks a binary downloaded with a browser:
+`xattr -d com.apple.quarantine k6 testpbx`.
+
+To combine xk6-sip with other extensions, build k6 yourself as below.
 
 ## Build and run
 

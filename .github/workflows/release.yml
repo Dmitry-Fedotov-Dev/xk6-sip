@@ -1,0 +1,100 @@
+name: Release
+
+# A vX.Y.Z tag builds k6 with xk6-sip and the test PBX for every platform, runs
+# the archives on Linux, Windows and macOS, then publishes them as a release.
+# Pull requests that touch the release files do the same without publishing.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  pull_request:
+    paths: [".github/workflows/release.yml", "scripts/release-build.sh"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: stable
+      - run: go test ./...
+      - name: build archives
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then v=$GITHUB_REF_NAME; else v=dev; fi
+          bash scripts/release-build.sh "$v"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  smoke:
+    # the archives as a user gets them: unpack, start the test PBX, make a call
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, platform: linux_amd64 }
+          - { os: ubuntu-24.04-arm, platform: linux_arm64 }
+          - { os: windows-latest, platform: windows_amd64 }
+          - { os: macos-latest, platform: darwin_arm64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist
+      - name: unpack
+        run: |
+          mkdir app
+          case ${{ matrix.platform }} in
+            windows_*) unzip -q dist/*_${{ matrix.platform }}.zip -d app ;;
+            *) tar -xzf dist/*_${{ matrix.platform }}.tar.gz -C app ;;
+          esac
+      - name: call through the test PBX
+        run: |
+          cd app/xk6-sip_*
+          ./k6 version | tee version.txt
+          grep -q 'k6/x/sip' version.txt
+          ./testpbx -addr 127.0.0.1:5070 -users 3 > testpbx.log 2>&1 &
+          sleep 2
+          cd examples/functional && ../../k6 run basic-call.js
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write     # the release
+      id-token: write     # signs the provenance attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist
+      # who built what from which commit: gh attestation verify <file> -R Dmitry-Fedotov-Dev/xk6-sip
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/*.zip
+      - name: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=docs/releases/$GITHUB_REF_NAME.md
+          if [ -f "$notes" ]; then
+            gh release create "$GITHUB_REF_NAME" dist/* --title "$(head -1 "$notes" | sed 's/^# //')" --notes "$(tail -n +2 "$notes")"
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes
+          fi
