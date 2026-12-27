@@ -56,7 +56,7 @@ jobs:
         run: |
           mkdir app
           case ${{ matrix.platform }} in
-            windows_*) unzip -q dist/*_${{ matrix.platform }}.zip -d app ;;
+            windows_*) "$SYSTEMROOT/System32/tar.exe" -xf dist/*_${{ matrix.platform }}.zip -C app ;;
             *) tar -xzf dist/*_${{ matrix.platform }}.tar.gz -C app ;;
           esac
       - name: call through the test PBX
