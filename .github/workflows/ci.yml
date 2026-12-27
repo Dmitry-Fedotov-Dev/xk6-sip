@@ -141,3 +141,9 @@ jobs:
           go install github.com/securego/gosec/v2/cmd/gosec@latest
           go install golang.org/x/vuln/cmd/govulncheck@latest
           xk6 lint --k6-repo go.k6.io/k6/v2
+      - name: findings
+        # xk6 lint says only that a security check failed, not what it found
+        if: failure()
+        run: |
+          gosec -quiet ./... || true
+          govulncheck ./... || true

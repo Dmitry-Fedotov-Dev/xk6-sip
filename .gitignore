@@ -1,3 +1,4 @@
 bin/
 examples/subscribers.csv
 bench/**/*.exe
+dist/
