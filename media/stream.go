@@ -487,7 +487,7 @@ func (s *Stream) receive(b []byte, src *net.UDPAddr) {
 	}
 	end := len(b)
 	if b[0]&0x20 != 0 && end > 0 { // padding
-		end -= int(b[end-1])
+		end -= int(b[end-1]) // #nosec G602 -- end is len(b), at least 12 here
 	}
 	if hl > end {
 		return
