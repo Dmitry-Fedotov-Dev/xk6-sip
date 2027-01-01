@@ -367,6 +367,11 @@ read them and limitations: [docs/.../monitoring.md](docs/sources/k6/next/javascr
 - `testpbx/`, `cmd/testpbx` – minimal registrar/B2BUA for tests and examples
 - repo root – the k6 adapter
 
+## Guides
+
+- [SIPp vs xk6-sip: which to use for PBX load testing](https://fedotov.openline.one/en/sipp-vs-xk6-sip/)
+- [Asterisk and FreeSWITCH load testing](https://fedotov.openline.one/en/asterisk-freeswitch-load-testing/)
+
 ## Author
 
 Dmitry Fedotov, performance engineer. SIP/VoIP load testing with xk6-sip as a service:
